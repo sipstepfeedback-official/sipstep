@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SipStep — 喝水 · 走動 · 番茄鐘｜Mac 與 Windows 小幫手</title>
+<meta name="description" content="SipStep 是住在 Mac 選單列、Windows 系統匣的免費小幫手：番茄鐘陪你專注，也提醒你喝水、起身走走。不打擾、不蒐集資料。">
+<meta property="og:title" content="SipStep — 喝水 · 走動 · 番茄鐘">
+<meta property="og:description" content="住在 Mac 選單列、Windows 系統匣的小幫手：陪你專注，也提醒你喝水、起身走走。">
+<meta property="og:type" content="website">
+<meta property="og:image" content="img/icon.png">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" type="image/png" href="img/icon-180.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<style>
+  :root {
+    --bg: #f6f7fb;
+    --surface: #ffffff;
+    --text: #15171c;
+    --muted: #5d6472;
+    --line: rgba(20, 24, 40, .09);
+    --focus-a: #ff6a55; --focus-b: #ff9b54;
+    --water-a: #56ccf2; --water-b: #2f80ed;
+    --move-a: #ffc24b;  --move-b: #ff7a45;
+    --break-a: #22c9a0; --break-b: #1c9bd6;
+    --stats-a: #a78bfa; --stats-b: #6366f1;
+    --quiet-a: #f472b6; --quiet-b: #e11d48;
+    --shadow: 0 1px 2px rgba(20,24,40,.05), 0 12px 32px rgba(20,24,40,.08);
+    --shot-shadow: 0 2px 6px rgba(20,24,40,.08), 0 30px 60px rgba(30,50,110,.20);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1016;
+      --surface: #181b24;
+      --text: #f1f3f8;
+      --muted: #9ea6b6;
+      --line: rgba(255,255,255,.10);
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 12px 32px rgba(0,0,0,.35);
+      --shot-shadow: 0 2px 6px rgba(0,0,0,.5), 0 30px 70px rgba(0,0,0,.6);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    font-size: 17px;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  img { max-width: 100%; height: auto; display: block; }
+  a { color: inherit; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  h1, h2, h3 { line-height: 1.25; margin: 0; letter-spacing: -.01em; text-wrap: balance; }
+  p { margin: 0; }
+
+  /* nav */
+  header.nav {
+    position: sticky; top: 0; z-index: 10;
+    background: color-mix(in srgb, var(--bg) 78%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(18px);
+    backdrop-filter: saturate(180%) blur(18px);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav .wrap { display: flex; align-items: center; gap: 20px; height: 60px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; text-decoration: none; }
+  .brand img { width: 32px; height: 32px; }
+  .nav nav { margin-left: auto; display: flex; gap: 22px; font-size: 15px; }
+  .nav nav a { text-decoration: none; color: var(--muted); }
+  .nav nav a:hover { color: var(--text); }
+  @media (max-width: 640px) { .nav nav a:not(.keep) { display: none; } }
+
+  /* buttons */
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 14px 26px; border-radius: 999px;
+    font-weight: 650; font-size: 17px; text-decoration: none; color: #fff;
+    background: linear-gradient(135deg, var(--water-a), var(--water-b));
+    box-shadow: 0 8px 24px rgba(47,128,237,.35);
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 12px 28px rgba(47,128,237,.45); }
+  .btn svg { width: 18px; height: 18px; }
+  .btn.small { padding: 8px 16px; font-size: 14px; box-shadow: none; color: #fff !important; }
+  .btn.alt { background: var(--surface); color: var(--text); border: 1px solid var(--line); box-shadow: var(--shadow); }
+  .btn.alt:hover { box-shadow: var(--shadow); }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  .cta .actions { justify-content: center; }
+
+  /* hero */
+  .hero { position: relative; overflow: hidden; }
+  .hero::before {
+    content: ""; position: absolute; inset: -20% -10% auto -10%; height: 760px; z-index: -1;
+    background:
+      radial-gradient(520px 380px at 78% 30%, rgba(86,204,242,.30), transparent 70%),
+      radial-gradient(460px 360px at 92% 62%, rgba(255,122,69,.20), transparent 70%),
+      radial-gradient(520px 400px at 8% 10%, rgba(139,124,246,.16), transparent 70%);
+  }
+  .hero .wrap {
+    display: grid; grid-template-columns: 1.15fr .85fr; gap: 48px; align-items: center;
+    padding-top: 72px; padding-bottom: 88px;
+  }
+  .eyebrow { display: inline-flex; align-items: center; gap: 10px; color: var(--muted); font-size: 15px; font-weight: 600; margin-bottom: 18px; }
+  .eyebrow img { width: 44px; height: 44px; }
+  .hero h1 { font-size: clamp(32px, 4.6vw, 52px); font-weight: 800; }
+  .nw { white-space: nowrap; }
+  .hero h1 .w { background: linear-gradient(135deg, var(--water-a), var(--water-b)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero h1 .m { background: linear-gradient(135deg, var(--move-a), var(--move-b)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero h1 .f { background: linear-gradient(135deg, var(--focus-a), var(--focus-b)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lead { font-size: 20px; color: var(--muted); margin: 20px 0 30px; max-width: 30em; }
+  .meta { margin-top: 16px; font-size: 14px; color: var(--muted); }
+  .hero-shot { justify-self: center; width: min(348px, 100%); border-radius: 22px; box-shadow: var(--shot-shadow); overflow: hidden; }
+  @media (max-width: 860px) {
+    .hero .wrap { grid-template-columns: 1fr; padding-top: 48px; padding-bottom: 64px; }
+  }
+
+  /* sections */
+  section { padding: 72px 0; }
+  .section-head { max-width: 640px; margin-bottom: 40px; }
+  .section-head h2 { font-size: clamp(28px, 3.6vw, 38px); font-weight: 800; }
+  .section-head p { color: var(--muted); margin-top: 12px; font-size: 18px; }
+
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  @media (max-width: 860px) { .cards { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 22px;
+    padding: 28px; box-shadow: var(--shadow);
+  }
+  .chip {
+    width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; margin-bottom: 18px;
+    background: linear-gradient(135deg, var(--a), var(--b)); color: #fff;
+  }
+  .chip svg { width: 24px; height: 24px; }
+  .card h3 { font-size: 21px; margin-bottom: 10px; }
+  .card ul { margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 16px; }
+  .card li { padding-left: 18px; position: relative; margin-top: 8px; }
+  .card li::before { content: ""; position: absolute; left: 0; top: .72em; width: 6px; height: 6px; border-radius: 50%; background: linear-gradient(135deg, var(--a), var(--b)); }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
+  .split.rev > .text { order: 2; }
+  @media (max-width: 860px) { .split { grid-template-columns: 1fr; gap: 32px; } .split.rev > .text { order: 0; } }
+  .split h2 { font-size: clamp(26px, 3.2vw, 34px); font-weight: 800; margin-bottom: 14px; }
+  .split .text > p { color: var(--muted); font-size: 18px; }
+  .ticks { list-style: none; margin: 22px 0 0; padding: 0; }
+  .ticks li { padding-left: 30px; position: relative; margin-top: 12px; }
+  .ticks li::before {
+    content: "✓"; position: absolute; left: 0; top: .28em; width: 20px; height: 20px; border-radius: 50%;
+    display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #fff; line-height: 1;
+    background: linear-gradient(135deg, var(--a, var(--break-a)), var(--b, var(--break-b)));
+  }
+  .shot { border-radius: 18px; overflow: hidden; box-shadow: var(--shot-shadow); justify-self: center; }
+  .shot.narrow { width: min(396px, 100%); }
+  .shot.wide { border: 1px solid var(--line); }
+
+  .band { background: var(--surface); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+
+  /* install */
+  .platforms { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 860px) { .platforms { grid-template-columns: 1fr; } }
+  .platform { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 28px; box-shadow: var(--shadow); }
+  .platform h3 { font-size: 24px; }
+  .platform .req { color: var(--muted); font-size: 15px; margin: 6px 0 20px; }
+  .platform ol { list-style: none; padding: 0; margin: 24px 0 0; counter-reset: s; }
+  .platform ol li { counter-increment: s; position: relative; padding-left: 44px; margin-top: 18px; color: var(--muted); font-size: 16px; }
+  .platform ol li::before {
+    content: counter(s); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%;
+    display: grid; place-items: center; font-size: 15px; font-weight: 800; color: #fff;
+    background: linear-gradient(135deg, var(--water-a), var(--water-b));
+  }
+  .platform ol li strong { display: block; color: var(--text); font-size: 17px; }
+  .platform .hash { margin-top: 20px; }
+  .note {
+    margin-top: 24px; padding: 18px 22px; border-radius: 16px; font-size: 16px; color: var(--muted);
+    background: color-mix(in srgb, var(--move-a) 14%, var(--surface)); border: 1px solid color-mix(in srgb, var(--move-b) 30%, transparent);
+  }
+  .note strong { color: var(--text); }
+
+  .cta { text-align: center; padding: 88px 0; }
+  .cta img { width: 112px; height: 112px; margin: 0 auto 20px; }
+  .cta h2 { font-size: clamp(28px, 4vw, 40px); font-weight: 800; margin-bottom: 12px; }
+  .cta p { color: var(--muted); margin-bottom: 28px; }
+  .hash { margin-top: 18px; font-size: 12px; color: var(--muted); word-break: break-all; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+  footer { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--muted); font-size: 14px; text-align: center; }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="img/icon.png" alt="" width="32" height="32">SipStep</a>
+    <nav>
+      <a href="#features">功能</a>
+      <a href="#quiet">不打擾</a>
+      <a href="#stats">統計</a>
+      <a href="#install">安裝</a>
+      <a class="btn small keep" href="#install">下載</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+<div class="hero">
+  <div class="wrap">
+    <div>
+      <div class="eyebrow"><img src="img/icon.png" alt="SipStep 圖示" width="44" height="44">Mac 與 Windows 的小幫手</div>
+      <h1><span class="nw"><span class="w">喝水</span>、<span class="m">走動</span>、<span class="f">番茄鐘</span>，</span><br><span class="nw">一個水滴全包了。</span></h1>
+      <p class="lead">SipStep 住在 Mac 右上角的選單列、Windows 右下角的系統匣：陪你專注，也在對的時間提醒你喝口水、起來走走。</p>
+      <div class="actions">
+        <a class="btn" href="https://github.com/sipstepfeedback-official/sipstep/releases/download/v1.0.2/SipStep-1.0.2.dmg">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg>
+          下載 Mac 版
+        </a>
+        <a class="btn alt" href="https://github.com/sipstepfeedback-official/sipstep/releases/download/v1.0.2/SipStep-Windows-1.0.2.zip">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg>
+          下載 Windows 版
+        </a>
+      </div>
+      <p class="meta">免費 · 版本 1.0.2 · macOS 14 以上 · Windows 10 以上（64 位元）</p>
+    </div>
+    <picture class="hero-shot">
+      <source srcset="img/menu-dark.png" media="(prefers-color-scheme: dark)">
+      <img src="img/menu-light.png" width="696" height="1206" alt="SipStep 選單面板：番茄鐘倒數 17:42、今天喝水 5/8 杯、走動 3/8 次">
+    </picture>
+  </div>
+</div>
+
+<section id="features">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>三件事，放在同一個選單裡</h2>
+      <p>不用開三個 App。點一下選單列的水滴，專注進度、喝水量、起身次數一眼看完。</p>
+    </div>
+    <div class="cards">
+      <div class="card" style="--a:var(--focus-a);--b:var(--focus-b)">
+        <div class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg></div>
+        <h3>番茄鐘</h3>
+        <ul>
+          <li>專注、短休息、長休息的時間都能自訂</li>
+          <li>一鍵套用：經典 25/5、短衝 15/3、深度 50/10、心流 90/20</li>
+          <li>每幾輪專注後自動進入長休息</li>
+          <li>手邊的事還沒做完？延長專注 5 分鐘再休息</li>
+          <li>選單列（Windows 是系統匣）圖示直接顯示圓環進度</li>
+        </ul>
+      </div>
+      <div class="card" style="--a:var(--water-a);--b:var(--water-b)">
+        <div class="chip"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5c-.4 0-.8.2-1 .6C8.900 6.600 5.500 11 5.500 14.800a6.500 6.500 0 0013 0c0-3.800-3.400-8.200-5.500-11.700-.2-.4-.6-.6-1-.6z"/></svg></div>
+        <h3>喝水提醒</h3>
+        <ul>
+          <li>提醒間隔、每日目標杯數、每杯容量都可調</li>
+          <li>選單裡的水杯會跟著你今天的進度上升</li>
+          <li>按「+1 杯」就從那一刻重新計時</li>
+          <li>達成每日目標有個小慶祝</li>
+        </ul>
+      </div>
+      <div class="card" style="--a:var(--move-a);--b:var(--move-b)">
+        <div class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4.500" r="1.800" fill="currentColor"/><path d="M9 21l2.500-6-2.500-3 1.500-4.500 3.500 1 2 3h3M10.500 7.500L7 9.500v3M12.500 15l3 2.500V21"/></svg></div>
+        <h3>走動提醒</h3>
+        <ul>
+          <li>久坐一段時間就提醒你起身</li>
+          <li>按「我動了」重新計時，外圈照每日目標填滿</li>
+          <li>完成一次番茄鐘休息，自動算你動過了</li>
+          <li>鎖定螢幕離開 5 分鐘以上，也會自動重新計時</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="quiet" class="band">
+  <div class="wrap split">
+    <div class="text" style="--a:var(--quiet-a);--b:var(--quiet-b)">
+      <h2>會看場合的提醒</h2>
+      <p>提醒如果打斷你，就失去意義了。SipStep 的卡片從螢幕角落滑入（Mac 在右上角、Windows 在右下角），不會搶走你正在打字的視窗。</p>
+      <ul class="ticks">
+        <li>專注中到點的提醒，留到休息時再出現</li>
+        <li>接了好幾個螢幕？提醒出現在你按「開始」的那一個</li>
+        <li>只在上班時間提醒，週末可以不提醒</li>
+        <li>午休時間不吵你，開始和結束時各提醒一次</li>
+        <li>還沒空？按「10 分鐘後」再提醒</li>
+        <li>可暫停 30 分鐘、1 小時、2 小時、今天，或直到手動恢復</li>
+      </ul>
+    </div>
+    <picture class="shot narrow">
+      <source srcset="img/toasts-dark.png" media="(prefers-color-scheme: dark)">
+      <img src="img/toasts-light.png" width="792" height="1000" loading="lazy" alt="三張提醒卡片：喝口水吧、起來走走吧、專注完成做得好">
+    </picture>
+  </div>
+</section>
+
+<section id="break">
+  <div class="wrap split rev">
+    <div class="text">
+      <h2>休息，就真的離開螢幕</h2>
+      <p>休息時間可以開啟全螢幕休息畫面，讓你不會「再看一下就好」。</p>
+      <ul class="ticks">
+        <li>呼吸引導動畫，跟著吸氣、吐氣</li>
+        <li>每次休息給一個伸展建議</li>
+        <li>臨時有事按 esc 收起，休息照樣計時</li>
+        <li>還想多做一下？延長專注 5 分鐘，時間到再休息</li>
+        <li>按「跳過休息」，直接開始下一輪專注</li>
+      </ul>
+    </div>
+    <div class="shot wide">
+      <img src="img/break.jpg" width="1920" height="1200" loading="lazy" alt="全螢幕休息畫面：離開螢幕動一動，倒數 03:32，肩頸放鬆建議">
+    </div>
+  </div>
+</section>
+
+<section id="stats" class="band">
+  <div class="wrap split">
+    <div class="text" style="--a:var(--stats-a);--b:var(--stats-b)">
+      <h2>看得到的小進步</h2>
+      <p>今天喝了幾杯、專注了幾輪、起身幾次，還有近 7 天的趨勢。</p>
+      <ul class="ticks">
+        <li>近 7 天圖表可切換喝水、專注、走動</li>
+        <li>附 7 天合計與達標天數</li>
+        <li>所有紀錄只存在你的電腦，不上傳、不需要帳號</li>
+      </ul>
+    </div>
+    <picture class="shot wide">
+      <source srcset="img/settings-stats-dark.png" media="(prefers-color-scheme: dark)">
+      <img src="img/settings-stats-light.png" width="1560" height="1080" loading="lazy" alt="統計畫面：今日喝水 5 杯、專注 2 輪、起身 3 次，以及近 7 天喝水長條圖">
+    </picture>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>三步驟裝好</h2>
+      <p>目前版本 1.0.2。兩個版本功能相同，紀錄各自存在自己的電腦。</p>
+    </div>
+    <div class="platforms">
+      <div class="platform">
+        <h3>Mac 版</h3>
+        <p class="req">macOS 14 以上 · Apple 晶片與 Intel 皆可 · 4.4 MB</p>
+        <a class="btn" href="https://github.com/sipstepfeedback-official/sipstep/releases/download/v1.0.2/SipStep-1.0.2.dmg">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg>
+          下載 SipStep-1.0.2.dmg
+        </a>
+        <ol>
+          <li><strong>打開 DMG</strong>下載完成後雙擊 SipStep-1.0.2.dmg。</li>
+          <li><strong>拖進「應用程式」</strong>把 SipStep 圖示拖到旁邊的「應用程式」資料夾。</li>
+          <li><strong>打開，看右上角</strong>選單列會出現水滴圖示，點它就能開始。</li>
+        </ol>
+        <p class="note"><strong>第一次打開被 macOS 擋下？</strong>SipStep 沒有經過 Apple 公證，所以第一次打開會出現警告。請到「系統設定 › 隱私權與安全性」，往下找到 SipStep，按「仍要打開」，之後就不會再問。DMG 裡的「安裝說明.png」有圖文步驟。</p>
+        <p class="hash">SHA-256：a1e1657095704458dae27a00e66a98ba0d687def1d5fec7dab256a4bb07b0951</p>
+      </div>
+      <div class="platform">
+        <h3>Windows 版</h3>
+        <p class="req">Windows 10 以上（64 位元）· 114 MB</p>
+        <a class="btn" href="https://github.com/sipstepfeedback-official/sipstep/releases/download/v1.0.2/SipStep-Windows-1.0.2.zip">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg>
+          下載 SipStep-Windows-1.0.2.zip
+        </a>
+        <ol>
+          <li><strong>解壓縮</strong>在下載的 zip 上按右鍵 › 全部解壓縮。</li>
+          <li><strong>執行安裝檔</strong>雙擊 SipStep-Setup-1.0.2.exe，不需要系統管理員權限，裝好會自動開啟。</li>
+          <li><strong>看右下角</strong>系統匣會出現水滴圖示，點它就能開始。沒看到的話，點工作列的 ^ 找找看。</li>
+        </ol>
+        <p class="note"><strong>出現「Windows 已保護您的電腦」？</strong>SipStep 沒有 Windows 程式碼簽章，所以第一次執行會出現這個畫面。請按「其他資訊」，再按「仍要執行」。zip 裡的「安裝說明.png」有圖文步驟。</p>
+        <p class="hash">SHA-256：706f214aeeb1fcaec555509f93de674e40ab40c2215c9acc674fe429980ca27b</p>
+      </div>
+    </div>
+    <p class="note" style="background:color-mix(in srgb, var(--water-a) 12%, var(--surface));border-color:color-mix(in srgb, var(--water-b) 28%, transparent)"><strong>想開機自動執行？</strong>到 SipStep 的設定 › 一般：Mac 打開「登入 Mac 時自動開啟 SipStep」（App 要先放進「應用程式」資料夾），Windows 打開「開機後自動開啟 SipStep」。</p>
+  </div>
+</section>
+
+<section class="cta band">
+  <div class="wrap">
+    <img src="img/icon.png" alt="" width="112" height="112" loading="lazy">
+    <h2>今天，對自己好一點</h2>
+    <p>免費、沒有廣告、不用註冊。</p>
+    <div class="actions">
+      <a class="btn" href="https://github.com/sipstepfeedback-official/sipstep/releases/download/v1.0.2/SipStep-1.0.2.dmg">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg>
+        下載 Mac 版
+      </a>
+      <a class="btn alt" href="https://github.com/sipstepfeedback-official/sipstep/releases/download/v1.0.2/SipStep-Windows-1.0.2.zip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg>
+        下載 Windows 版
+      </a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">© 2026 SipStep · 喝水 · 走動 · 番茄鐘</div>
+</footer>
+
+</body>
+</html>
